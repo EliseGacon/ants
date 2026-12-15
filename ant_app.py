@@ -60,6 +60,28 @@ class AntColony:
         next_city = random.choices(liste,weights=probabilities)[0]
         return next_city
 
+    def deposit_pheromones(self, all_paths):
+        n=len(all_paths)
+        Q=100
+        for k in range (n):
+            d_min=math.inf
+            i_min=None
+            for i in range(k, n):
+                if all_paths[i][0]<d_min:
+                    d_min = all_paths[i][0]
+                    i_min=i
+            all_paths[k], all_paths[i_min] = all_paths[i_min], all_paths[k]
+        best_paths= all_paths[:,self.n_bests+1]
+        for (path, d) in best_paths:
+            for i in range(len(path)-1):
+                self.pheromones[path[i]][path[i+1]] += Q/d
+                self.pheromones[path[i+1]][path[i]] += Q/d
+            self.pheromones[path[0]][path[-1]] += Q/d
+            self.pheromones[path[-1]][path[0]] += Q/d
+
+
+
+
 
         
 
