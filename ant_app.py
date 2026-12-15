@@ -28,7 +28,22 @@ class AntColony:
         nb_villes=len(self.distances)
         for i in range(self.n_ants):
             d=0
-            ville_dep=rd.randint(nb_villes)
+            ville_dep= random.randint(nb_villes)
+            visite=[ville_dep]
+            prec=ville_dep
+            while len(visite)!=nb_villes:
+                proba=self.compute_move_probabilities()
+                next_city=self.choose_next_city()
+                visite.append(next_city)
+                d+=self.distances[prec][next_city]
+                prec=next_city
+            all_paths.append((visite,d))
+
+    def 
+            
+
+
+
 
 
 
