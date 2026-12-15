@@ -2,8 +2,36 @@ import flet as ft
 import random
 import math
 
-def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
-    self.
+class AntColony:
+    def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
+        self.distances = distances
+        self.n_ants = n_ants
+        self.n_best = n_best
+        self.n_iterations = n_iterations
+        self.decay = decay
+        self.alpha = alpha
+        self.beta = beta
+        self.best_path = None
+        self.best_distance = math.inf
+
+    def compute_path_distance(self, path):
+        d=0
+        for i in range(len(path)-1):
+            d+=self.distances[i][i+1]
+        debut=path[0]
+        fin=path[-1]
+        d+=self.distances[debut][fin]
+        return d
+
+    def generate_all_paths(self):
+        all_paths=[]
+        nb_villes=len(self.distances)
+        for i in range(self.n_ants):
+            d=0
+            ville_dep=rd.randint(nb_villes)
+
+
+
 
 def main(page: ft.Page):
     page.title = "Algorithm parameters"
