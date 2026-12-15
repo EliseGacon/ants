@@ -13,6 +13,7 @@ class AntColony:
         self.beta = beta
         self.best_path = None
         self.best_distance = math.inf
+        self.pheromones=[[1 for i in range(len(distances))] for j in range(len(distances))]
 
     def compute_path_distance(self, path):
         d=0
@@ -32,14 +33,29 @@ class AntColony:
             visite=[ville_dep]
             prec=ville_dep
             while len(visite)!=nb_villes:
-                proba=self.compute_move_probabilities()
+                proba = self.compute_move_probabilities(visite)
                 next_city=self.choose_next_city()
                 visite.append(next_city)
                 d+=self.distances[prec][next_city]
                 prec=next_city
             all_paths.append((visite,d))
 
-    def 
+    def compute_move_probabilities(self, path):
+        last_city= path[-1]
+        nb_villes=len(self.distances)
+        proba=[0 for _ in range(nb_villes)]
+        total=0
+        for i in range(nb_villes):
+            if i in path:
+                proba[i]=0
+            else:
+                proba[i]=((self.pheromones[last_city][i])**self.alpha)/((self.distances[last_city][i])**self.beta)
+                total+=proba[i]
+        proba=proba/total
+        return proba
+
+        
+
             
 
 
@@ -82,7 +98,7 @@ def main(page: ft.Page):
             nodes.append((x, y))
 
         print(f"{len(nodes)} nodes generated")
-        mat= compute_distances()
+        mat = compute_distances()
         print("Distance entre les noeuds 0 et 1 :", mat[0][1])
         draw_graph()
 
