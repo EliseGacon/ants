@@ -2,6 +2,9 @@ import flet as ft
 import random
 import math
 
+def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
+    self.
+
 def main(page: ft.Page):
     page.title = "Algorithm parameters"
     page.theme_mode = ft.ThemeMode.LIGHT
@@ -13,7 +16,6 @@ def main(page: ft.Page):
     ants_field = ft.TextField(label="Number of ants", value="15", width=150)
     iterations_field = ft.TextField(label="Iterations", value="100", width=150)
 
-    # Graph area
     graph_container = ft.Container(
         width=600,
         height=500,
@@ -21,7 +23,7 @@ def main(page: ft.Page):
         border=ft.Border.all(2, "black")
     )
 
-    status_text = ft.Text("Ready", size=16, color="green")
+    text = ft.Text("Ready to start", size=16, color="green")
 
     def generate_nodes():
         nonlocal nodes
@@ -37,27 +39,26 @@ def main(page: ft.Page):
             nodes.append((x, y))
 
         print(f"{len(nodes)} nodes generated")
+        mat= compute_distances()
+        print("Distance entre les noeuds 0 et 1 :", mat[0][1])
         draw_graph()
 
     def draw_graph():
-        """Draw the nodes on the graph"""
         shapes = []
-
-        # Draw each node as a green circle
-        for i, (x, y) in enumerate(nodes):
+        for i in range (len(nodes)):
+            x,y=nodes[i]
             circle = ft.Container(
                 width=20,
                 height=20,
                 bgcolor="green",
                 border_radius=10,
-                left=x - 10,  # Center the circle
+                left=x - 10,
                 top=y - 10,
                 content=ft.Text(str(i), size=10, color="white"),
                 alignment=ft.alignment.Alignment(0, 0)
             )
             shapes.append(circle)
 
-        # Update the container with a Stack (layered controls)
         graph_container.content = ft.Stack(
             controls=shapes,
             width=600,
@@ -65,24 +66,34 @@ def main(page: ft.Page):
         )
         page.update()
 
-    # Button to generate the graph
-    generate_btn = ft.Button(
+    graph_button = ft.Button(
         "Generate Graph",
         on_click=lambda e: generate_nodes()
     )
+
+    def compute_distances():
+        n=len(nodes)
+        L=[[0 for i in range(n)] for j in range (n)]
+        for i in range(n):
+            for j in range(n):
+                if i!=j:
+                    x1,y1=nodes[i]
+                    x2,y2=nodes[j]
+                    d=math.sqrt((x2-x1)**2+(y2-y1)**2)
+                    L[i][j]=d
+        return L
+
 
     page.add(
         ft.Column([
             ft.Text("Algorithm parameters", size=20),
             ft.Row([nodes_field, ants_field, iterations_field]),
-            generate_btn,
+            graph_button,
             ft.Divider(),
-            status_text,
+            text,
             graph_container
         ])
     )
-
-    # Generate an initial graph
     generate_nodes()
 
 if __name__ == "__main__":
