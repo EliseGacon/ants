@@ -1,6 +1,7 @@
 import flet as ft
 import random
 import math
+import threading
 
 class AntColony:
     def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
@@ -29,7 +30,7 @@ class AntColony:
         nb_villes=len(self.distances)
         for i in range(self.n_ants):
             d=0
-            ville_dep= random.randint(nb_villes)
+            ville_dep= random.randint(0,nb_villes-1)
             visite=[ville_dep]
             prec=ville_dep
             while len(visite)!=nb_villes:
@@ -51,8 +52,8 @@ class AntColony:
             else:
                 proba[i]=((self.pheromones[last_city][i])**self.alpha)/((self.distances[last_city][i])**self.beta)
                 total+=proba[i]
-        proba=proba/total
-        return proba
+        proba2= [p/total for p in proba]
+        return proba2
 
     def choose_next_city(self,probabilities):
         nb_villes=len(self.distances)
@@ -84,6 +85,39 @@ class AntColony:
         for i in range(n):
             for j in range(n):
                 self.pheromones[i][j]*=self.decay
+    def run(self, update_callback, stop_event):
+        while stop_event:
+            all_paths = self.generate_all_paths()
+            if all_paths is not None: 
+                for (path, d) in all_paths:
+                    if d<self.best_distance:
+                        self.best_path = path
+            self.deposit_pheromones(all_paths)
+            self.evaporate_pheromones()
+            update_callback
+
+if __name__ == "__main__":
+    distances = [
+        [0, 2, 9, 10],
+        [1, 0, 6, 4],
+        [15, 7, 0, 8],
+        [6, 3, 12, 0]
+    ]
+
+    colony = AntColony(distances, n_ants=3, n_best=5, n_iterations=100, decay=0.95, alpha=1, beta=2)
+    def update_callback(iteration, best, pheromones):
+        path, distance = best
+        if iteration % 10 == 0:
+            print(f"Iteration {iteration}: best path {path} with distance {distance}")
+            print("Pheromone matrix:")
+            for row in pheromones:
+                print(row)
+    # Create a stop event
+    stop_event = threading.Event()
+    # Run the algorithm in the main thread for this example
+    colony.run(update_callback, stop_event)
+    # Best path found
+    print(f"Best path found: {colony.best_path} with a distance of {colony.best_distance}")
 
 
 
