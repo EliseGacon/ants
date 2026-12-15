@@ -34,7 +34,7 @@ class AntColony:
             prec=ville_dep
             while len(visite)!=nb_villes:
                 proba = self.compute_move_probabilities(visite)
-                next_city=self.choose_next_city()
+                next_city=self.choose_next_city(proba)
                 visite.append(next_city)
                 d+=self.distances[prec][next_city]
                 prec=next_city
@@ -53,6 +53,13 @@ class AntColony:
                 total+=proba[i]
         proba=proba/total
         return proba
+
+    def choose_next_city(self,probabilities):
+        nb_villes=len(self.distances)
+        liste = [i for i in range(nb_villes)]
+        next_city = random.choices(liste,weights=probabilities)[0]
+        return next_city
+
 
         
 
