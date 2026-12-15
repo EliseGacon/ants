@@ -79,6 +79,12 @@ class AntColony:
             self.pheromones[path[0]][path[-1]] += Q/d
             self.pheromones[path[-1]][path[0]] += Q/d
 
+    def evaporate_pheromones(self):
+        n=len(self.pheromones)
+        for i in range(n):
+            for j in range(n):
+                self.pheromones[i][j]*=self.decay
+
 
 
 
