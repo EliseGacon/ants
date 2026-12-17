@@ -19,7 +19,7 @@ class AntColony:
     def compute_path_distance(self, path):
         d=0
         for i in range(len(path)-1):
-            d+=self.distances[i][i+1]
+            d+=self.distances[path[i]][path[i+1]]
         debut=path[0]
         fin=path[-1]
         d+=self.distances[debut][fin]
@@ -40,6 +40,7 @@ class AntColony:
                 d+=self.distances[prec][next_city]
                 prec=next_city
             all_paths.append((visite,d))
+        return all_paths
 
     def compute_move_probabilities(self, path):
         last_city= path[-1]
@@ -62,17 +63,9 @@ class AntColony:
         return next_city
 
     def deposit_pheromones(self, all_paths):
-        n=len(all_paths)
         Q=100
-        for k in range (n):
-            d_min=math.inf
-            i_min=None
-            for i in range(k, n):
-                if all_paths[i][0]<d_min:
-                    d_min = all_paths[i][0]
-                    i_min=i
-            all_paths[k], all_paths[i_min] = all_paths[i_min], all_paths[k]
-        best_paths= all_paths[:,self.n_bests+1]
+        sorted_paths = sorted(all_paths, key=lambda x: x[1])
+        best_paths= sorted_paths[:self.n_best+1]
         for (path, d) in best_paths:
             for i in range(len(path)-1):
                 self.pheromones[path[i]][path[i+1]] += Q/d
