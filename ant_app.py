@@ -149,6 +149,22 @@ def main(page: ft.Page):
         print(f"{len(nodes)} nodes generated")
         mat = compute_distances()
         print("Distance entre les noeuds 0 et 1 :", mat[0][1])
+        draw_graph()
+
+    def compute_distances():
+        n=len(nodes)
+        L=[[0 for i in range(n)] for j in range (n)]
+        for i in range(n):
+            for j in range(n):
+                if i!=j:
+                    x1,y1=nodes[i]
+                    x2,y2=nodes[j]
+                    d=math.sqrt((x2-x1)**2+(y2-y1)**2)
+                    L[i][j]=d
+        return L
+
+    distances = compute_distances()
+    pheromones = [[1.0 for _ in range(len(nodes))] for _ in range(len(nodes))]
 
     def draw_graph():
         shapes = []
@@ -209,11 +225,7 @@ def main(page: ft.Page):
                     )
                     shapes.append(line)
 
-        graph_container.content = ft.Stack(
-            controls=shapes,
-            width=600,
-            height=500
-        )
+        graph_container.content = ft.Stack(controls=shapes, width=600, height=500)
         page.update()
 
     graph_button = ft.Button(
@@ -221,22 +233,7 @@ def main(page: ft.Page):
         on_click=lambda e: generate_nodes()
     )
 
-    def compute_distances():
-        n=len(nodes)
-        L=[[0 for i in range(n)] for j in range (n)]
-        for i in range(n):
-            for j in range(n):
-                if i!=j:
-                    x1,y1=nodes[i]
-                    x2,y2=nodes[j]
-                    d=math.sqrt((x2-x1)**2+(y2-y1)**2)
-                    L[i][j]=d
-        return L
-
-    distances = compute_distances()
-    pheromones = [[1.0 for _ in range(len(nodes))] for _ in range(len(nodes))]
-
-    draw_graph()
+    
 
     def create_line(x1, y1, x2, y2, color, thickness):
         dx = x2 - x1
@@ -255,6 +252,8 @@ def main(page: ft.Page):
                 alignment=ft.Alignment.CENTER_LEFT
             )
         )
+
+    
 
     def update_callback(iter_num, current_best_path, current_pheromones):
         nonlocal iteration, best_path, pheromones
@@ -369,6 +368,7 @@ def main(page: ft.Page):
             graph_container
         ],scroll=ft.ScrollMode.AUTO, expand=True)
     )
+    
     generate_nodes()
 
 if __name__ == "__main__":
