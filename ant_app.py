@@ -2,6 +2,7 @@ import flet as ft
 import random
 import math
 import threading
+import time
 
 class AntColony:
     def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
@@ -39,6 +40,7 @@ class AntColony:
                 visite.append(next_city)
                 d+=self.distances[prec][next_city]
                 prec=next_city
+            d+=self.distances[visite[0]][visite[-1]]
             all_paths.append((visite,d))
         return all_paths
 
@@ -79,47 +81,17 @@ class AntColony:
             for j in range(n):
                 self.pheromones[i][j]*=self.decay
     def run(self, update_callback, stop_event):
-        while stop_event:
-            all_paths = self.generate_all_paths()
-            if all_paths is not None: 
-                for (path, d) in all_paths:
-                    if d<self.best_distance:
-                        self.best_path = path
+        for i in range (self.n_iterations):
+            if stop_event.is_set():
+                break
+            all_paths = self.generate_all_paths() 
+            for (path, d) in all_paths:
+                if d<self.best_distance:
+                    self.best_path = path
+                    self.best_distance=d
             self.deposit_pheromones(all_paths)
             self.evaporate_pheromones()
-            update_callback
-
-if __name__ == "__main__":
-    distances = [
-        [0, 2, 9, 10],
-        [1, 0, 6, 4],
-        [15, 7, 0, 8],
-        [6, 3, 12, 0]
-    ]
-
-    colony = AntColony(distances, n_ants=3, n_best=5, n_iterations=100, decay=0.95, alpha=1, beta=2)
-    def update_callback(iteration, best, pheromones):
-        path, distance = best
-        if iteration % 10 == 0:
-            print(f"Iteration {iteration}: best path {path} with distance {distance}")
-            print("Pheromone matrix:")
-            for row in pheromones:
-                print(row)
-    # Create a stop event
-    stop_event = threading.Event()
-    # Run the algorithm in the main thread for this example
-    colony.run(update_callback, stop_event)
-    # Best path found
-    print(f"Best path found: {colony.best_path} with a distance of {colony.best_distance}")
-
-
-
-
-
-        
-
-            
-
+            update_callback(i, (self.best_path, self.best_distance), self.pheromones)
 
 
 
@@ -131,11 +103,21 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 20
 
-    nodes = [] 
+    nodes = []
+    distances = []
+    pheromones = []
+    best_path = []
+    iteration = 0
+    running = False
+    stop_event = threading.Event() 
 
     nodes_field = ft.TextField(label="Number of nodes", value="20", width=150)
     ants_field = ft.TextField(label="Number of ants", value="15", width=150)
     iterations_field = ft.TextField(label="Iterations", value="100", width=150)
+    best_field = ft.TextField(label="Best ants", value="3", width=150)
+    decay_field = ft.TextField(label="Evaporation", value="0.95", width=150)
+    alpha_field = ft.TextField(label="Alpha", value="1", width=150)
+    beta_field = ft.TextField(label="Beta", value="2", width=150)
 
     graph_container = ft.Container(
         width=600,
@@ -145,9 +127,14 @@ def main(page: ft.Page):
     )
 
     text = ft.Text("Ready to start", size=16, color="green")
+    iteration_text = ft.Text("Iteration: 0", size=16)
+    pheromone_text = ft.Text("Average pheromones: ", size=14)
+    path_text = ft.Text("Best path: ", size=14)
 
     def generate_nodes():
-        nonlocal nodes
+        """Generate random positions for the nodes"""
+        nonlocal nodes, distances, pheromones
+
         try:
             num_nodes = int(nodes_field.value)
         except ValueError:
@@ -155,14 +142,13 @@ def main(page: ft.Page):
 
         nodes = []
         for _ in range(num_nodes):
-            x = random.uniform(50, 550)  # 50px margins
+            x = random.uniform(50, 550)
             y = random.uniform(50, 450)
             nodes.append((x, y))
 
         print(f"{len(nodes)} nodes generated")
         mat = compute_distances()
         print("Distance entre les noeuds 0 et 1 :", mat[0][1])
-        draw_graph()
 
     def draw_graph():
         shapes = []
@@ -179,6 +165,49 @@ def main(page: ft.Page):
                 alignment=ft.alignment.Alignment(0, 0)
             )
             shapes.append(circle)
+        # ==========================
+        # Draw the edges (pheromones)
+        # ==========================
+        if pheromones and len(pheromones) > 0:
+            max_pheromone = max(max(row) for row in pheromones) if pheromones else 1 # Maximum pheromone value (for normalization)
+            # Loop over all pairs of nodes
+            for i in range(len(nodes)):
+                for j in range(i + 1, len(nodes)):
+                    # Minimum threshold to avoid visual clutter
+                    if pheromones[i][j] > 0.1:
+                        # Opacity proportional to the amount of pheromone
+                        opacity = min(1, pheromones[i][j] / max_pheromone)
+
+                        # Thickness proportional to the pheromones
+                        thickness = max(1, (pheromones[i][j] / max_pheromone) * 3)
+
+                        # Create the line between the two nodes
+                        line = create_line(
+                            nodes[i][0], nodes[i][1],
+                            nodes[j][0], nodes[j][1],
+                            ft.Colors.with_opacity(opacity, ft.Colors.BLUE),
+                            thickness
+                        )
+                        shapes.append(line)
+
+        # ==========================
+        # Draw the current best path
+        # ==========================
+        if best_path:
+            n = len(best_path)
+            for i in range(n):
+                start_idx = best_path[i]
+                end_idx = best_path[(i + 1) % n]
+
+                # Safety check
+                if start_idx < len(nodes) and end_idx < len(nodes):
+                    line = create_line(
+                        nodes[start_idx][0], nodes[start_idx][1],
+                        nodes[end_idx][0], nodes[end_idx][1],
+                        "red",   # Color of the best path
+                        3        # Thicker line
+                    )
+                    shapes.append(line)
 
         graph_container.content = ft.Stack(
             controls=shapes,
@@ -204,16 +233,141 @@ def main(page: ft.Page):
                     L[i][j]=d
         return L
 
+    distances = compute_distances()
+    pheromones = [[1.0 for _ in range(len(nodes))] for _ in range(len(nodes))]
+
+    draw_graph()
+
+    def create_line(x1, y1, x2, y2, color, thickness):
+        dx = x2 - x1
+        dy = y2 - y1
+        length = math.sqrt(dx*dx + dy*dy)
+        angle = math.atan2(dy, dx)
+
+        return ft.Container(
+            width=length,
+            height=thickness,
+            bgcolor=color,
+            left=x1,
+            top=y1 - thickness / 2,
+            rotate=ft.Rotate(
+                angle=angle,
+                alignment=ft.Alignment.CENTER_LEFT
+            )
+        )
+
+    def update_callback(iter_num, current_best_path, current_pheromones):
+        nonlocal iteration, best_path, pheromones
+
+        # Update the global variables
+        iteration = iter_num
+        best_path = current_best_path[0] if current_best_path else []
+        pheromones = current_pheromones
+
+        async def update_ui():
+            # Display the iteration number
+            iteration_text.value = f"Iteration: {iteration}"
+
+            # Display the best path and its length
+            if current_best_path:
+                path_text.value = (
+                    f"Best path: {best_path} "
+                    f"(length: {current_best_path[1]:.2f})"
+                )
+
+            # Compute the average pheromone level
+            avg = sum(sum(row) for row in pheromones) / (len(nodes) ** 2)
+            pheromone_text.value = f"Average pheromones: {avg:.4f}"
+
+            # Redraw the graph
+            draw_graph()
+
+        # Run asynchronously so the UI is not blocked
+        page.run_task(update_ui)
+
+    def start_algorithm(e):
+        nonlocal running
+        if running: # si l'algorithme est déjà en train de tourner, pas besoin de réaliser ce code pour démarrer l'algorithme
+            return
+        running = True
+        stop_event.clear() # baisse le drapeau lié au stop_event
+        start_btn.disabled = True
+        stop_btn.disabled = False
+        text.value = "Running..." # modifie le texte indiquant le statut de l'algorithme ainsi que sa couleur
+        text.color = "orange"
+        page.update() # on update la page pour afficher les modifications sur le status_text
+        def run_ants():
+            try: # on crée une colonie de fourmis à partir de la classe définie avant
+                colony = AntColony( 
+                    distances,
+                    int(ants_field.value),
+                    int(best_field.value),
+                    int(iterations_field.value),
+                    float(decay_field.value),
+                    float(alpha_field.value),
+                    float(beta_field.value),
+                )
+            except ValueError:
+                colony = AntColony(distances, 15, 3, 100, 0.95, 1, 2) # valeurs par défaut des différents paramètres
+            colony.run(update_callback, stop_event) # on run l'algorithme de la colonie
+            async def finalize():
+                nonlocal running
+                running = False
+                start_btn.disabled = False
+                stop_btn.disabled = True
+                # Keep "Stopped" or "Ready" if the run was interrupted
+                if not stop_event.is_set(): # on met à jour le texte de statut
+                    text.value = "Done"
+                    text.color = "green"
+                page.update()
+            page.run_task(finalize)
+        threading.Thread(target=run_ants, daemon=True).start()
+
+    def stop_algorithm(e):
+        stop_event.set() # on lève le drapeau correspondant au stop_event
+        start_btn.disabled = False
+        stop_btn.disabled = True
+        text.value = "Stopped" # on met à jour le texte de statut
+        text.color = "red"
+        page.update()
+
+
+    def restart_graph(e):
+        nonlocal iteration, best_path, running
+        running = False # on arrête de faire tourner l'algorithme
+        stop_event.set()
+        # on remet toutes les variables et tous les textes à leur valeur initiale
+        iteration = 0
+        best_path = []
+        iteration_text.value = "Iteration: 0"
+        path_text.value = "Best path: "
+        pheromone_text.value = "Average pheromones: "
+        text.value = "Ready to start"
+        text.color = "green"
+        start_btn.disabled = False
+        stop_btn.disabled = True
+        generate_nodes()
+
+
+    start_btn = ft.Button("Start", on_click=start_algorithm)
+    stop_btn = ft.Button("Stop", on_click=stop_algorithm,disabled=True)
+    restart_btn = ft.Button("Restart", on_click=restart_graph)
+
+
 
     page.add(
         ft.Column([
             ft.Text("Algorithm parameters", size=20),
             ft.Row([nodes_field, ants_field, iterations_field]),
-            graph_button,
+            ft.Row([best_field, decay_field, alpha_field, beta_field]),
+            ft.Row([graph_button, start_btn, stop_btn, restart_btn]),
             ft.Divider(),
             text,
+            iteration_text,
+            path_text,
+            pheromone_text,
             graph_container
-        ])
+        ],scroll=ft.ScrollMode.AUTO, expand=True)
     )
     generate_nodes()
 
