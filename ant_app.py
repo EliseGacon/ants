@@ -20,56 +20,56 @@ class AntColony:
     def compute_path_distance(self, path):
         d=0
         for i in range(len(path)-1):
-            d+=self.distances[path[i]][path[i+1]]
+            d+=self.distances[path[i]][path[i+1]] # à chaque itération, on ajoute la distance entre les deux villes suivantes du chemin
         debut=path[0]
         fin=path[-1]
-        d+=self.distances[fin][debut]
+        d+=self.distances[fin][debut] # on ajoute la distance entre la première et la dernière ville pour compléter la boucle
         return d
 
     def generate_all_paths(self):
         all_paths=[]
         nb_villes=len(self.distances)
-        for i in range(self.n_ants):
+        for i in range(self.n_ants): # pour chaque fourmi, on génère un chemin et la distance associée
             d=0
-            ville_dep= random.randint(0,nb_villes-1)
-            visite=[ville_dep]
+            ville_dep= random.randint(0,nb_villes-1) # on choisit au hasard une ville de départ (indexé par un numéro)
+            visite=[ville_dep] # on garde en mémoire les villes déjà visitées, qui constituent également le chemin
             prec=ville_dep
-            while len(visite)!=nb_villes:
-                proba = self.compute_move_probabilities(visite)
-                next_city=self.choose_next_city(proba)
+            while len(visite)!=nb_villes: # tant que toutes les villes n'ont pas été visitées
+                proba = self.compute_move_probabilities(visite) # on génère le tableau de probabilités associé au chemin déjà parcouru
+                next_city=self.choose_next_city(proba) # on choisit la prochaine ville visitée
                 visite.append(next_city)
-                d+=self.distances[prec][next_city]
+                d+=self.distances[prec][next_city] # on ajoute la distance supplémentaire
                 prec=next_city
-            d+=self.distances[visite[-1]][visite[0]]
-            all_paths.append((visite,d))
+            d+=self.distances[visite[-1]][visite[0]] # on ajoute la distance entre la première et la dernière ville pour compléter la boucle
+            all_paths.append((visite,d)) # on ajoute le chemin et la distance trouvés à all_paths
         return all_paths
 
     def compute_move_probabilities(self, path):
         last_city= path[-1]
         nb_villes=len(self.distances)
-        proba=[0 for _ in range(nb_villes)]
-        total=0
+        proba=[0 for _ in range(nb_villes)] # on initialise le tableau de probabilités à 0
+        total=0 # somme des probas, pour rendre le tableau unitaire à la fin
         for i in range(nb_villes):
-            if i in path:
+            if i in path: # si la ville est déjà visitée, on laisse la proba à 0
                 proba[i]=0
-            else:
+            else: # sinon, on calcule la proba grâce à la formule décrite dans le TP
                 proba[i]=((self.pheromones[last_city][i])**self.alpha)/((self.distances[last_city][i])**self.beta)
-                total+=proba[i]
-        proba2= [p/total for p in proba]
+                total+=proba[i] 
+        proba2= [p/total for p in proba] # on rend la loi de proba unitaire
         return proba2
 
     def choose_next_city(self,probabilities):
         nb_villes=len(self.distances)
-        liste = [i for i in range(nb_villes)]
-        next_city = random.choices(liste,weights=probabilities)[0]
+        liste = [i for i in range(nb_villes)] # liste des villes (indexées par un numéro)
+        next_city = random.choices(liste,weights=probabilities)[0] # on choisit aléatoirement une ville, en pondérant le choix par les probabilités calulées avant
         return next_city
 
     def deposit_pheromones(self, all_paths):
         Q=100
-        sorted_paths = sorted(all_paths, key=lambda x: x[1])
-        best_paths= sorted_paths[:self.n_best+1]
+        sorted_paths = sorted(all_paths, key=lambda x: x[1]) # on trie la liste des chemins par ordre croissant de distance
+        best_paths= sorted_paths[:self.n_best+1] # on selectionne uniquement les n_best meilleurs chemins
         for (path, d) in best_paths:
-            for i in range(len(path)-1):
+            for i in range(len(path)-1): # on ajoute des phéromones sur les meilleurs chemins
                 self.pheromones[path[i]][path[i+1]] += Q/d
                 self.pheromones[path[i+1]][path[i]] += Q/d
             self.pheromones[path[0]][path[-1]] += Q/d
@@ -79,17 +79,18 @@ class AntColony:
         n=len(self.pheromones)
         for i in range(n):
             for j in range(n):
-                self.pheromones[i][j]*=self.decay
+                self.pheromones[i][j]*=self.decay # sur toutes les arrêtes, les phéromones s'évaporent avec un facteur decay
+
     def run(self, update_callback, stop_event):
         for i in range (self.n_iterations):
-            if stop_event.is_set():
+            if stop_event.is_set(): # si le set_event est réalisé, on arrête le programme
                 break
             all_paths = self.generate_all_paths() 
-            for (path, d) in all_paths:
+            for (path, d) in all_paths: # à chaque itération, on regarde si un meilleur chemin a été trouvé, auquel cas on le garde en mémoire
                 if d<self.best_distance:
                     self.best_path = path
                     self.best_distance=d
-            self.deposit_pheromones(all_paths)
+            self.deposit_pheromones(all_paths) # on met à jour la matrice des phéromones
             self.evaporate_pheromones()
             update_callback(i, (self.best_path, self.best_distance), self.pheromones)
 
