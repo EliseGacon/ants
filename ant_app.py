@@ -23,7 +23,7 @@ class AntColony:
             d+=self.distances[path[i]][path[i+1]]
         debut=path[0]
         fin=path[-1]
-        d+=self.distances[debut][fin]
+        d+=self.distances[fin][debut]
         return d
 
     def generate_all_paths(self):
@@ -40,7 +40,7 @@ class AntColony:
                 visite.append(next_city)
                 d+=self.distances[prec][next_city]
                 prec=next_city
-            d+=self.distances[visite[0]][visite[-1]]
+            d+=self.distances[visite[-1]][visite[0]]
             all_paths.append((visite,d))
         return all_paths
 
@@ -93,8 +93,7 @@ class AntColony:
             self.evaporate_pheromones()
             update_callback(i, (self.best_path, self.best_distance), self.pheromones)
 
-
-
+# Le code de définition de la classe AntColony fonctionne (il tourne et renvoit la bonne réponse sur l'exemple proposé dans le TP)
 
 
 
@@ -146,46 +145,63 @@ def main(page: ft.Page):
             y = random.uniform(50, 450)
             nodes.append((x, y))
 
+        def compute_distances():
+            n=len(nodes)
+            L=[[0 for i in range(n)] for j in range (n)]
+            for i in range(n):
+                for j in range(n):
+                    if i!=j:
+                        x1,y1=nodes[i]
+                        x2,y2=nodes[j]
+                        d=math.sqrt((x2-x1)**2+(y2-y1)**2)
+                        L[i][j]=d
+            return L
+
         print(f"{len(nodes)} nodes generated")
-        mat = compute_distances()
-        print("Distance entre les noeuds 0 et 1 :", mat[0][1])
+        distances = compute_distances()
+        print(distances)
+        print("Distance entre les noeuds 0 et 1 :", distances[0][1])
+        pheromones = [[1.0 for i in range(len(nodes))] for j in range(len(nodes))]
+
         draw_graph()
 
-    def compute_distances():
-        n=len(nodes)
-        L=[[0 for i in range(n)] for j in range (n)]
-        for i in range(n):
-            for j in range(n):
-                if i!=j:
-                    x1,y1=nodes[i]
-                    x2,y2=nodes[j]
-                    d=math.sqrt((x2-x1)**2+(y2-y1)**2)
-                    L[i][j]=d
-        return L
+    def create_line(x1, y1, x2, y2, color, thickness):
+        dx = x2 - x1
+        dy = y2 - y1
+        length = math.sqrt(dx*dx + dy*dy)
+        angle = math.atan2(dy, dx)
 
-    distances = compute_distances()
-    pheromones = [[1.0 for _ in range(len(nodes))] for _ in range(len(nodes))]
+        return ft.Container(
+            width=length,
+            height=thickness,
+            bgcolor=color,
+            left=x1,
+            top=y1 - thickness / 2,
+            rotate=ft.Rotate(
+                angle=angle,
+                alignment=ft.Alignment.CENTER_LEFT
+            )
+        )
+    
 
     def draw_graph():
+        """
+        Draw the graph of cities with:
+        - the edges weighted by the pheromones
+        - the current best path in red
+        - the numbered nodes (cities)
+        """
+
+        # List of shapes to display in the Stack
         shapes = []
-        for i in range (len(nodes)):
-            x,y=nodes[i]
-            circle = ft.Container(
-                width=20,
-                height=20,
-                bgcolor="green",
-                border_radius=10,
-                left=x - 10,
-                top=y - 10,
-                content=ft.Text(str(i), size=10, color="white"),
-                alignment=ft.alignment.Alignment(0, 0)
-            )
-            shapes.append(circle)
+
         # ==========================
         # Draw the edges (pheromones)
         # ==========================
         if pheromones and len(pheromones) > 0:
-            max_pheromone = max(max(row) for row in pheromones) if pheromones else 1 # Maximum pheromone value (for normalization)
+            # Maximum pheromone value (for normalization)
+            max_pheromone = max(max(row) for row in pheromones) if pheromones else 1
+
             # Loop over all pairs of nodes
             for i in range(len(nodes)):
                 for j in range(i + 1, len(nodes)):
@@ -225,8 +241,27 @@ def main(page: ft.Page):
                     )
                     shapes.append(line)
 
+        # ==========================
+        # Draw the nodes (cities)
+        # ==========================
+        for i, (x, y) in enumerate(nodes):
+            shapes.append(
+                ft.Container(
+                    width=20,
+                    height=20,
+                    bgcolor="green",
+                    border_radius=10,   # Circle
+                    left=x - 10,
+                    top=y - 10,
+                    content=ft.Text(str(i), size=10, color="white"),
+                    alignment=ft.alignment.Alignment(0, 0)
+                )
+            )
+
+        # Update the graph container
         graph_container.content = ft.Stack(controls=shapes, width=600, height=500)
         page.update()
+
 
     graph_button = ft.Button(
         "Generate Graph",
@@ -234,27 +269,6 @@ def main(page: ft.Page):
     )
 
     
-
-    def create_line(x1, y1, x2, y2, color, thickness):
-        dx = x2 - x1
-        dy = y2 - y1
-        length = math.sqrt(dx*dx + dy*dy)
-        angle = math.atan2(dy, dx)
-
-        return ft.Container(
-            width=length,
-            height=thickness,
-            bgcolor=color,
-            left=x1,
-            top=y1 - thickness / 2,
-            rotate=ft.Rotate(
-                angle=angle,
-                alignment=ft.Alignment.CENTER_LEFT
-            )
-        )
-
-    
-
     def update_callback(iter_num, current_best_path, current_pheromones):
         nonlocal iteration, best_path, pheromones
 
